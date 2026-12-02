@@ -45,6 +45,19 @@ export function extractApiErrorMessage(error: unknown, fallbackMessage: string):
     if (typeof detail === "string" && detail.trim()) {
       return detail;
     }
+    if (Array.isArray(detail)) {
+      const messages = detail
+        .map((item: unknown) => {
+          if (item && typeof item === "object" && "msg" in item) {
+            return String(item.msg);
+          }
+          return "";
+        })
+        .filter(Boolean);
+      if (messages.length) {
+        return messages.join("; ");
+      }
+    }
     if (error.message) {
       return error.message;
     }

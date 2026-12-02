@@ -4,6 +4,7 @@ export interface Exercise {
   name: string;
   description: string | null;
   guide_url: string | null;
+  common_errors: Record<string, string>;
   created_at: string;
 }
 
@@ -12,6 +13,7 @@ export interface ExerciseCreateRequest {
   name: string;
   description?: string | null;
   guide_url?: string | null;
+  common_errors?: Record<string, string>;
 }
 
 export interface ExerciseUpdateRequest {
@@ -19,6 +21,7 @@ export interface ExerciseUpdateRequest {
   name?: string;
   description?: string | null;
   guide_url?: string | null;
+  common_errors?: Record<string, string>;
 }
 
 export interface ListExercisesParams {

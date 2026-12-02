@@ -5,7 +5,7 @@ import {
   ReloadOutlined,
   SearchOutlined,
 } from "@ant-design/icons";
-import { App, Button, Card, Flex, Input, Table, Tag, Typography } from "antd";
+import { Alert, App, Button, Card, Flex, Input, Table, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -116,6 +116,14 @@ export function ExercisesPage() {
         </Button>
       ),
     },
+    {
+      title: "Lỗi thường gặp",
+      dataIndex: "common_errors",
+      width: 130,
+      render: (errors: Record<string, string> | null | undefined) => (
+        <Tag>{Object.keys(errors ?? {}).length}</Tag>
+      ),
+    },
   ];
 
   return (
@@ -131,6 +139,12 @@ export function ExercisesPage() {
       />
 
       <Card>
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message="Mã bài trong danh mục phải được mapping AI runtime hỗ trợ mới có thể dùng để chấm."
+        />
         <Flex wrap="wrap" gap={12} style={{ marginBottom: 16 }}>
           <Input
             placeholder="Tìm theo mã bài tập hoặc tên..."
