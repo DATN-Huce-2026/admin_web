@@ -20,14 +20,16 @@ import { formatDateTime } from "../utils/formatters";
 type RoleFilter = UserRole | "all";
 
 const ROLE_META: Record<UserRole, { label: string; color: string }> = {
-  admin: { label: "Admin / Bác sĩ", color: "blue" },
+  admin: { label: "Quản trị viên", color: "blue" },
+  doctor: { label: "Bác sĩ", color: "purple" },
   patient: { label: "Bệnh nhân", color: "cyan" },
 };
 
 const ROLE_FILTER_OPTIONS: { label: string; value: RoleFilter }[] = [
   { label: "Tất cả vai trò", value: "all" },
   { label: "Bệnh nhân", value: "patient" },
-  { label: "Admin / Bác sĩ", value: "admin" },
+  { label: "Bác sĩ", value: "doctor" },
+  { label: "Quản trị viên", value: "admin" },
 ];
 
 export function UsersPage() {
@@ -175,7 +177,7 @@ export function UsersPage() {
     <div>
       <PageHeader
         title="Quản lý Tài khoản"
-        subtitle="Tạo tài khoản cho bệnh nhân và quản lý quyền truy cập hệ thống"
+        subtitle="Tạo tài khoản admin, bác sĩ, bệnh nhân và quản lý trạng thái truy cập"
         extra={
           <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateModalOpen(true)}>
             Tạo tài khoản

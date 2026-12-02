@@ -11,6 +11,7 @@ interface ExerciseFormValues {
   name: string;
   description?: string;
   guide_url?: string;
+  common_errors?: string;
 }
 
 interface ExerciseFormModalProps {
@@ -43,23 +44,35 @@ export function ExerciseFormModal({
         name: editingExercise.name,
         description: editingExercise.description ?? "",
         guide_url: editingExercise.guide_url ?? "",
+        common_errors: JSON.stringify(editingExercise.common_errors ?? {}, null, 2),
       });
     } else {
       form.resetFields();
+      form.setFieldsValue({ common_errors: "{}" });
     }
   }, [open, editingExercise, form]);
 
   const handleSubmit = async (values: ExerciseFormValues) => {
     setErrorMessage(null);
     setSubmitting(true);
-    const payload = {
-      code: values.code.trim().toLowerCase(),
-      name: values.name.trim(),
-      description: values.description?.trim() || null,
-      guide_url: values.guide_url?.trim() || null,
-    };
 
     try {
+      const parsedErrors: unknown = JSON.parse(values.common_errors?.trim() || "{}");
+      if (
+        !parsedErrors ||
+        typeof parsedErrors !== "object" ||
+        Array.isArray(parsedErrors) ||
+        Object.values(parsedErrors).some((value) => typeof value !== "string")
+      ) {
+        throw new Error('"Lỗi thường gặp" phải là object JSON có giá trị dạng chuỗi.');
+      }
+      const payload = {
+        code: values.code.trim().toUpperCase(),
+        name: values.name.trim(),
+        description: values.description?.trim() || null,
+        guide_url: values.guide_url?.trim() || null,
+        common_errors: parsedErrors as Record<string, string>,
+      };
       const saved = editingExercise
         ? await exercisesApi.update(editingExercise.id, payload)
         : await exercisesApi.create(payload);
@@ -96,7 +109,7 @@ export function ExerciseFormModal({
         <Form.Item
           label="Mã bài tập (AI Code)"
           name="code"
-          extra="Khớp với nhãn trả về của model AI (ví dụ: squat, arm_raise)."
+          extra="Mã bài phải khớp nhãn mà AI runtime hỗ trợ; thêm vào danh mục không tự bổ sung bài vào model."
           rules={[
             { required: true, message: "Vui lòng nhập mã bài tập." },
             { max: 64, message: "Mã bài tập tối đa 64 ký tự." },
@@ -106,7 +119,7 @@ export function ExerciseFormModal({
             },
           ]}
         >
-          <Input placeholder="vd: squat" />
+          <Input placeholder="vd: ELK" />
         </Form.Item>
 
         <Form.Item
@@ -134,6 +147,15 @@ export function ExerciseFormModal({
           ]}
         >
           <Input placeholder="https://..." />
+        </Form.Item>
+
+        <Form.Item
+          label="Mô tả lỗi thường gặp (JSON)"
+          name="common_errors"
+          extra='Ví dụ: { "Error1": "Chưa nâng tay đủ cao" }'
+          rules={[{ required: true, message: "Nhập object JSON, hoặc dùng {} nếu chưa có." }]}
+        >
+          <Input.TextArea rows={5} spellCheck={false} />
         </Form.Item>
       </Form>
     </Modal>

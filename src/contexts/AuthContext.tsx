@@ -9,15 +9,15 @@ import type { User } from "../types/user";
 interface AuthContextValue {
   user: User | null;
   isInitializing: boolean;
-  login: (credentials: LoginRequest) => Promise<void>;
+  login: (credentials: LoginRequest) => Promise<User>;
   logout: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function assertAdminRole(user: User): void {
-  if (user.role !== "admin") {
-    throw new Error("Tài khoản này không có quyền truy cập trang Quản trị / Bác sĩ.");
+function assertDashboardRole(user: User): void {
+  if (user.role !== "admin" && user.role !== "doctor") {
+    throw new Error("Chỉ tài khoản admin hoặc bác sĩ được truy cập trang này.");
   }
 }
 
@@ -47,7 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     authApi
       .getMe()
       .then((me) => {
-        assertAdminRole(me);
+        assertDashboardRole(me);
         if (!cancelled) {
           setUser(me);
         }
@@ -69,13 +69,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const login = useCallback(async (credentials: LoginRequest) => {
+  const login = useCallback(async (credentials: LoginRequest): Promise<User> => {
     const tokenResponse = await authApi.login(credentials);
     localStorage.setItem(env.tokenStorageKey, tokenResponse.access_token);
     try {
       const me = await authApi.getMe();
-      assertAdminRole(me);
+      assertDashboardRole(me);
       setUser(me);
+      return me;
     } catch (error) {
       localStorage.removeItem(env.tokenStorageKey);
       setUser(null);

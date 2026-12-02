@@ -23,15 +23,15 @@ export function LoginPage() {
   }
 
   if (user) {
-    return <Navigate to="/users" replace />;
+    return <Navigate to={user.role === "doctor" ? "/patients" : "/users"} replace />;
   }
 
   const handleFinish = async (values: LoginRequest) => {
     setErrorMessage(null);
     setSubmitting(true);
     try {
-      await login(values);
-      navigate("/users", { replace: true });
+      const signedInUser = await login(values);
+      navigate(signedInUser.role === "doctor" ? "/patients" : "/users", { replace: true });
     } catch (error) {
       setErrorMessage(extractApiErrorMessage(error, "Đăng nhập thất bại. Vui lòng thử lại."));
     } finally {

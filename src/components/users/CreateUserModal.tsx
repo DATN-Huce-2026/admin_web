@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 
 import { extractApiErrorMessage } from "../../api/axiosClient";
 import { usersApi } from "../../api/usersApi";
+import { useAuth } from "../../contexts/AuthContext";
 import type { User, UserCreateRequest, UserRole } from "../../types/user";
 import { maxUtf8BytesRule, notBlankRule } from "../../utils/validators";
 
@@ -10,25 +11,42 @@ interface CreateUserModalProps {
   open: boolean;
   onCancel: () => void;
   onCreated: (user: User) => void;
+  allowedRoles?: UserRole[];
 }
 
-const ROLE_OPTIONS: { label: string; value: UserRole }[] = [
-  { label: "Bệnh nhân", value: "patient" },
-  { label: "Admin / Bác sĩ", value: "admin" },
-];
-
-export function CreateUserModal({ open, onCancel, onCreated }: CreateUserModalProps) {
+export function CreateUserModal({
+  open,
+  onCancel,
+  onCreated,
+  allowedRoles,
+}: CreateUserModalProps) {
   const [form] = Form.useForm<UserCreateRequest>();
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const { user } = useAuth();
+  const availableRoles: UserRole[] = allowedRoles ??
+    (user?.role === "doctor"
+      ? ["patient"]
+      : ["patient", "doctor", "admin"]);
+  const roleLabels: Record<UserRole, string> = {
+    patient: "Bệnh nhân",
+    doctor: "Bác sĩ",
+    admin: "Quản trị viên",
+  };
+  const roleOptions = availableRoles.map((role) => ({
+    label: roleLabels[role],
+    value: role,
+  }));
+
+  const initialRole = availableRoles[0] ?? "patient";
 
   useEffect(() => {
     if (open) {
       form.resetFields();
-      form.setFieldsValue({ role: "patient" });
+      form.setFieldsValue({ role: initialRole });
       setErrorMessage(null);
     }
-  }, [open, form]);
+  }, [open, form, initialRole]);
 
   const handleSubmit = async (values: UserCreateRequest) => {
     setErrorMessage(null);
@@ -109,7 +127,7 @@ export function CreateUserModal({ open, onCancel, onCreated }: CreateUserModalPr
           name="role"
           rules={[{ required: true, message: "Vui lòng chọn vai trò." }]}
         >
-          <Select options={ROLE_OPTIONS} />
+          <Select options={roleOptions} />
         </Form.Item>
       </Form>
     </Modal>

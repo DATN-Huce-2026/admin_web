@@ -1,4 +1,9 @@
-import { LogoutOutlined, MedicineBoxOutlined, TeamOutlined } from "@ant-design/icons";
+import {
+  LogoutOutlined,
+  MedicineBoxOutlined,
+  TeamOutlined,
+  UserOutlined,
+} from "@ant-design/icons";
 import { Button, Flex, Layout, Menu, Tag, Typography } from "antd";
 import { useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -7,19 +12,6 @@ import { env } from "../config/env";
 import { useAuth } from "../contexts/AuthContext";
 
 const { Header, Sider, Content } = Layout;
-
-const MENU_ITEMS = [
-  {
-    key: "/users",
-    icon: <TeamOutlined />,
-    label: "Quản lý Tài khoản",
-  },
-  {
-    key: "/exercises",
-    icon: <MedicineBoxOutlined />,
-    label: "Quản lý Bài tập",
-  },
-];
 
 function getShortTitle(title: string): string {
   return title
@@ -35,6 +27,30 @@ export function AdminLayout() {
   const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const selectedMenuKey = location.pathname.startsWith("/patients")
+    ? "/patients"
+    : location.pathname;
+  const menuItems = [
+    {
+      key: "/patients",
+      icon: <UserOutlined />,
+      label: "Bệnh nhân",
+    },
+    ...(user?.role === "admin"
+      ? [
+          {
+            key: "/users",
+            icon: <TeamOutlined />,
+            label: "Tài khoản",
+          },
+          {
+            key: "/exercises",
+            icon: <MedicineBoxOutlined />,
+            label: "Bài tập",
+          },
+        ]
+      : []),
+  ];
 
   return (
     <Layout style={{ minHeight: "100vh" }}>
@@ -60,8 +76,8 @@ export function AdminLayout() {
         </Flex>
         <Menu
           mode="inline"
-          selectedKeys={[location.pathname]}
-          items={MENU_ITEMS}
+          selectedKeys={[selectedMenuKey]}
+          items={menuItems}
           onClick={({ key }) => navigate(key)}
           style={{ borderInlineEnd: 0, marginTop: 8 }}
         />
@@ -80,7 +96,9 @@ export function AdminLayout() {
         >
           <Flex align="center" gap={12}>
             <Typography.Text strong>{user?.full_name}</Typography.Text>
-            <Tag color="blue">{user?.role}</Tag>
+            <Tag color={user?.role === "doctor" ? "purple" : "blue"}>
+              {user?.role === "doctor" ? "Bác sĩ" : "Admin"}
+            </Tag>
             <Button icon={<LogoutOutlined />} onClick={logout}>
               Đăng xuất
             </Button>
