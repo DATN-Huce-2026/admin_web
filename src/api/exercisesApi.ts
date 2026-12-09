@@ -25,4 +25,24 @@ export const exercisesApi = {
     const { data } = await axiosClient.patch<Exercise>(`/api/exercises/${exerciseId}`, payload);
     return data;
   },
+
+  async uploadMedia(
+    exerciseId: number,
+    media: { image?: File; video?: File },
+  ): Promise<Exercise> {
+    const formData = new FormData();
+    if (media.image) {
+      formData.append("image", media.image);
+    }
+    if (media.video) {
+      formData.append("video", media.video);
+    }
+
+    const { data } = await axiosClient.post<Exercise>(
+      `/api/exercises/${exerciseId}/media`,
+      formData,
+      { headers: { "Content-Type": "multipart/form-data" } },
+    );
+    return data;
+  },
 };

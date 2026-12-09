@@ -5,13 +5,15 @@ import {
   ReloadOutlined,
   SearchOutlined,
 } from "@ant-design/icons";
-import { Alert, App, Button, Card, Flex, Input, Table, Tag, Typography } from "antd";
+import { Alert, App, Button, Card, Flex, Input, Space, Table, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 
 import { extractApiErrorMessage } from "../api/axiosClient";
 import { exercisesApi } from "../api/exercisesApi";
 import { ExerciseFormModal } from "../components/exercises/ExerciseFormModal";
+import { env } from "../config/env";
 import { PageHeader } from "../components/PageHeader";
 import type { Exercise } from "../types/exercise";
 import { formatDateTime } from "../utils/formatters";
@@ -89,16 +91,52 @@ export function ExercisesPage() {
     },
     {
       title: "Hướng dẫn",
-      dataIndex: "guide_url",
-      width: 120,
-      render: (url: string | null) =>
-        isSafeHttpUrl(url) ? (
-          <a href={url} target="_blank" rel="noopener noreferrer">
-            <LinkOutlined /> Xem
-          </a>
+      key: "guide_media",
+      width: 180,
+      render: (_, record) => {
+        const links: ReactNode[] = [];
+        if (record.guide_image_url) {
+          links.push(
+            <a
+              key="image"
+              href={new URL(record.guide_image_url, env.apiBaseUrl).toString()}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Ảnh
+            </a>,
+          );
+        }
+        if (record.guide_video_url) {
+          links.push(
+            <a
+              key="video"
+              href={new URL(record.guide_video_url, env.apiBaseUrl).toString()}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Video
+            </a>,
+          );
+        }
+        if (isSafeHttpUrl(record.guide_url)) {
+          links.push(
+            <a
+              key="external"
+              href={record.guide_url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <LinkOutlined /> Link
+            </a>,
+          );
+        }
+        return links.length ? (
+          <Space size="small">{links}</Space>
         ) : (
           <Typography.Text type="secondary">-</Typography.Text>
-        ),
+        );
+      },
     },
     {
       title: "Ngày tạo",

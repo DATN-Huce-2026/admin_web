@@ -28,9 +28,13 @@ export interface Prescription {
   patient_id: number;
   doctor_id: number;
   exercise_id: number;
+  course_id: number | null;
+  day_index: number | null;
   exercise_code: string;
   exercise_name: string;
   guide_url: string | null;
+  guide_image_url: string | null;
+  guide_video_url: string | null;
   target_reps: number;
   sets: number;
   rest_seconds: number;
@@ -42,23 +46,6 @@ export interface Prescription {
   is_active: boolean;
   created_at: string;
 }
-
-export interface PrescriptionCreateRequest {
-  patient_id: number;
-  exercise_id: number;
-  target_reps: number;
-  sets: number;
-  rest_seconds: number;
-  weekdays: number[];
-  start_date: string;
-  end_date: string;
-  pass_score: number | null;
-  notes: string | null;
-}
-
-export type PrescriptionUpdateRequest = Partial<
-  Omit<PrescriptionCreateRequest, "patient_id" | "exercise_id">
-> & { is_active?: boolean };
 
 export interface PlanItem {
   prescription: Prescription;
@@ -95,6 +82,8 @@ export interface PatientReport {
 
 export type SessionMode = "realtime" | "offline_video";
 export type SessionStatus = "in_progress" | "processing" | "completed" | "failed";
+export type ReviewStatus = "pending" | "reviewed";
+export type ReviewResult = "passed" | "needs_retry";
 
 export interface WorkoutSession {
   id: number;
@@ -111,11 +100,18 @@ export interface WorkoutSession {
   total_reps: number;
   valid_reps: number;
   correct_reps: number;
+  wrong_exercise_reps: number;
+  large_error_reps: number;
+  needs_attention: boolean;
   errors_detail: Record<string, unknown>[];
   duration_seconds: number;
   video_url: string | null;
   error_message: string | null;
   notes: string | null;
+  review_status: ReviewStatus | null;
+  review_result: ReviewResult | null;
+  reviewed_by_id: number | null;
+  reviewed_at: string | null;
   created_at: string;
   completed_at: string | null;
 }
@@ -153,4 +149,27 @@ export interface SessionVideoUrl {
   video_url: string;
   expires_in: number | null;
   storage_backend: string;
+}
+
+export interface SessionReviewRequest {
+  result: ReviewResult;
+  comment: string | null;
+}
+
+export interface ReviewQueueItem {
+  session: WorkoutSession;
+  patient_id: number;
+  patient_full_name: string;
+  exercise_name: string | null;
+  course_id: number | null;
+  course_name: string | null;
+  day_index: number | null;
+  scheduled_date: string | null;
+}
+
+export interface ListReviewQueueParams {
+  review_status?: ReviewStatus;
+  patient_id?: number;
+  skip?: number;
+  limit?: number;
 }
