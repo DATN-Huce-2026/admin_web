@@ -6,6 +6,7 @@ import { ExercisesPage } from "./pages/ExercisesPage";
 import { LoginPage } from "./pages/LoginPage";
 import { PatientDetailPage } from "./pages/PatientDetailPage";
 import { PatientsPage } from "./pages/PatientsPage";
+import { ReviewsPage } from "./pages/ReviewsPage";
 import { UsersPage } from "./pages/UsersPage";
 import { useAuth } from "./contexts/AuthContext";
 
@@ -24,6 +25,7 @@ export function App() {
           <Route index element={<DashboardHome />} />
           <Route path="patients" element={<PatientsPage />} />
           <Route path="patients/:patientId" element={<PatientDetailPage />} />
+          <Route path="reviews" element={<ReviewsPage />} />
           <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
             <Route path="users" element={<UsersPage />} />
             <Route path="exercises" element={<ExercisesPage />} />

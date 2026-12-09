@@ -1,11 +1,11 @@
 import type {
+  ListReviewQueueParams,
   PatientProfile,
   PatientProfileUpdate,
   PatientReport,
   PatientSummary,
-  Prescription,
-  PrescriptionCreateRequest,
-  PrescriptionUpdateRequest,
+  ReviewQueueItem,
+  SessionReviewRequest,
   SessionVideoUrl,
   WorkoutSession,
   WorkoutSessionDetail,
@@ -37,29 +37,6 @@ export const careApi = {
   ): Promise<PatientProfile> {
     const { data } = await axiosClient.patch<PatientProfile>(
       `/api/patients/${patientId}/profile`,
-      payload,
-    );
-    return data;
-  },
-
-  async listPrescriptions(patientId: number): Promise<Prescription[]> {
-    const { data } = await axiosClient.get<Prescription[]>(
-      `/api/patients/${patientId}/prescriptions`,
-    );
-    return data;
-  },
-
-  async createPrescription(payload: PrescriptionCreateRequest): Promise<Prescription> {
-    const { data } = await axiosClient.post<Prescription>("/api/prescriptions", payload);
-    return data;
-  },
-
-  async updatePrescription(
-    prescriptionId: number,
-    payload: PrescriptionUpdateRequest,
-  ): Promise<Prescription> {
-    const { data } = await axiosClient.patch<Prescription>(
-      `/api/prescriptions/${prescriptionId}`,
       payload,
     );
     return data;
@@ -97,11 +74,18 @@ export const careApi = {
     return data;
   },
 
-  async updateSessionNotes(sessionId: number, notes: string | null): Promise<WorkoutSession> {
-    const { data } = await axiosClient.patch<WorkoutSession>(
-      `/api/sessions/${sessionId}/notes`,
-      { notes },
+  async reviewSession(sessionId: number, payload: SessionReviewRequest): Promise<WorkoutSession> {
+    const { data } = await axiosClient.put<WorkoutSession>(
+      `/api/sessions/${sessionId}/review`,
+      payload,
     );
+    return data;
+  },
+
+  async listReviewQueue(params?: ListReviewQueueParams): Promise<ReviewQueueItem[]> {
+    const { data } = await axiosClient.get<ReviewQueueItem[]>("/api/sessions/reviews", {
+      params,
+    });
     return data;
   },
 

@@ -1,8 +1,11 @@
-import { Alert, Form, Input, Modal } from "antd";
+import { UploadOutlined } from "@ant-design/icons";
+import { Alert, Button, Form, Image, Input, Modal, Typography, Upload } from "antd";
+import type { UploadFile } from "antd/es/upload/interface";
 import { useEffect, useState } from "react";
 
 import { extractApiErrorMessage } from "../../api/axiosClient";
 import { exercisesApi } from "../../api/exercisesApi";
+import { env } from "../../config/env";
 import type { Exercise } from "../../types/exercise";
 import { notBlankRule, optionalHttpUrlRule } from "../../utils/validators";
 
@@ -21,6 +24,10 @@ interface ExerciseFormModalProps {
   onSaved: (exercise: Exercise, isEdit: boolean) => void;
 }
 
+function getMediaHref(path: string): string {
+  return new URL(path, env.apiBaseUrl).toString();
+}
+
 export function ExerciseFormModal({
   open,
   editingExercise,
@@ -30,6 +37,9 @@ export function ExerciseFormModal({
   const [form] = Form.useForm<ExerciseFormValues>();
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [imageFileList, setImageFileList] = useState<UploadFile[]>([]);
+  const [videoFileList, setVideoFileList] = useState<UploadFile[]>([]);
+  const [pendingExercise, setPendingExercise] = useState<Exercise | null>(null);
 
   const isEdit = editingExercise !== null;
 
@@ -38,6 +48,9 @@ export function ExerciseFormModal({
       return;
     }
     setErrorMessage(null);
+    setImageFileList([]);
+    setVideoFileList([]);
+    setPendingExercise(null);
     if (editingExercise) {
       form.setFieldsValue({
         code: editingExercise.code,
@@ -56,6 +69,11 @@ export function ExerciseFormModal({
     setErrorMessage(null);
     setSubmitting(true);
 
+    const image = imageFileList[0]?.originFileObj;
+    const video = videoFileList[0]?.originFileObj;
+    const hasSelectedMedia = Boolean(image || video);
+    let mediaUploadFailed = false;
+
     try {
       const parsedErrors: unknown = JSON.parse(values.common_errors?.trim() || "{}");
       if (
@@ -73,16 +91,42 @@ export function ExerciseFormModal({
         guide_url: values.guide_url?.trim() || null,
         common_errors: parsedErrors as Record<string, string>,
       };
-      const saved = editingExercise
-        ? await exercisesApi.update(editingExercise.id, payload)
-        : await exercisesApi.create(payload);
+
+      let saved: Exercise;
+      if (editingExercise) {
+        saved = await exercisesApi.update(editingExercise.id, payload);
+      } else if (pendingExercise) {
+        saved = await exercisesApi.update(pendingExercise.id, payload);
+      } else {
+        saved = await exercisesApi.create(payload);
+        if (hasSelectedMedia) {
+          setPendingExercise(saved);
+        }
+      }
+
+      if (hasSelectedMedia) {
+        try {
+          saved = await exercisesApi.uploadMedia(saved.id, { image, video });
+        } catch (error) {
+          mediaUploadFailed = true;
+          if (!editingExercise) {
+            setPendingExercise(saved);
+          }
+          throw error;
+        }
+      }
+
+      setPendingExercise(null);
       onSaved(saved, isEdit);
     } catch (error) {
+      const apiMessage = extractApiErrorMessage(
+        error,
+        isEdit ? "Không thể cập nhật bài tập." : "Không thể thêm bài tập mới.",
+      );
       setErrorMessage(
-        extractApiErrorMessage(
-          error,
-          isEdit ? "Không thể cập nhật bài tập." : "Không thể thêm bài tập mới.",
-        ),
+        mediaUploadFailed
+          ? `Thông tin bài tập đã lưu nhưng tải media chưa thành công: ${apiMessage}. Chọn Lưu thay đổi để thử lại.`
+          : apiMessage,
       );
     } finally {
       setSubmitting(false);
@@ -139,7 +183,7 @@ export function ExerciseFormModal({
         </Form.Item>
 
         <Form.Item
-          label="Link video/ảnh minh họa"
+          label="Link hướng dẫn bên ngoài"
           name="guide_url"
           rules={[
             { max: 500, message: "Đường dẫn tối đa 500 ký tự." },
@@ -147,6 +191,52 @@ export function ExerciseFormModal({
           ]}
         >
           <Input placeholder="https://..." />
+        </Form.Item>
+
+        <Form.Item label="Ảnh hướng dẫn" extra="JPG, PNG hoặc WebP; tối đa 10 MB.">
+          {editingExercise?.guide_image_url && (
+            <div style={{ marginBottom: 8 }}>
+              <Typography.Text type="secondary">Ảnh hiện tại</Typography.Text>
+              <br />
+              <Image
+                src={getMediaHref(editingExercise.guide_image_url)}
+                alt={`Hướng dẫn ${editingExercise.name}`}
+                width={120}
+              />
+            </div>
+          )}
+          <Upload
+            accept="image/jpeg,image/png,image/webp"
+            beforeUpload={() => false}
+            fileList={imageFileList}
+            maxCount={1}
+            onChange={({ fileList }) => setImageFileList(fileList.slice(-1))}
+          >
+            <Button icon={<UploadOutlined />}>Chọn ảnh</Button>
+          </Upload>
+        </Form.Item>
+
+        <Form.Item label="Video hướng dẫn" extra="MP4, WebM, MOV, AVI hoặc MKV.">
+          {editingExercise?.guide_video_url && (
+            <div style={{ marginBottom: 8 }}>
+              <Typography.Link
+                href={getMediaHref(editingExercise.guide_video_url)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Xem video hiện tại
+              </Typography.Link>
+            </div>
+          )}
+          <Upload
+            accept="video/mp4,video/webm,video/quicktime,video/x-msvideo,video/x-matroska"
+            beforeUpload={() => false}
+            fileList={videoFileList}
+            maxCount={1}
+            onChange={({ fileList }) => setVideoFileList(fileList.slice(-1))}
+          >
+            <Button icon={<UploadOutlined />}>Chọn video</Button>
+          </Upload>
         </Form.Item>
 
         <Form.Item

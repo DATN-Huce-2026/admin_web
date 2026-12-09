@@ -1,12 +1,12 @@
 import { ArrowLeftOutlined, ReloadOutlined } from "@ant-design/icons";
 import { App, Alert, Button, Card, Tabs } from "antd";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { careApi } from "../api/careApi";
 import { extractApiErrorMessage } from "../api/axiosClient";
 import { PatientProfilePanel } from "../components/patients/PatientProfilePanel";
-import { PrescriptionsPanel } from "../components/patients/PrescriptionsPanel";
+import { CoursesPanel } from "../components/patients/CoursesPanel";
 import { PatientProgressPanel } from "../components/patients/PatientProgressPanel";
 import { PageHeader } from "../components/PageHeader";
 import type { PatientProfile } from "../types/care";
@@ -22,6 +22,9 @@ export function PatientDetailPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const routeState = location.state as PatientRouteState | null;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get("tab") ?? "profile";
+  const initialCourseId = Number(searchParams.get("course")) || null;
   const [profile, setProfile] = useState<PatientProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -73,6 +76,8 @@ export function PatientDetailPage() {
         <Card loading />
       ) : profile ? (
         <Tabs
+          activeKey={activeTab}
+          onChange={(key) => setSearchParams({ tab: key }, { replace: true, state: location.state })}
           items={[
             {
               key: "profile",
@@ -86,10 +91,14 @@ export function PatientDetailPage() {
               ),
             },
             {
-              key: "prescriptions",
-              label: "Phác đồ tập",
+              key: "courses",
+              label: "Khóa học",
               children: (
-                <PrescriptionsPanel patientId={patientId} doctorId={profile.doctor_id} />
+                <CoursesPanel
+                  patientId={patientId}
+                  doctorId={profile.doctor_id}
+                  initialCourseId={initialCourseId}
+                />
               ),
             },
             {

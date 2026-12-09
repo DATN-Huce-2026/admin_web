@@ -3,6 +3,7 @@ import {
   MedicineBoxOutlined,
   TeamOutlined,
   UserOutlined,
+  VideoCameraOutlined,
 } from "@ant-design/icons";
 import { Button, Flex, Layout, Menu, Tag, Typography } from "antd";
 import { useState } from "react";
@@ -10,6 +11,7 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { env } from "../config/env";
 import { useAuth } from "../contexts/AuthContext";
+import { NotificationBell } from "./NotificationBell";
 
 const { Header, Sider, Content } = Layout;
 
@@ -35,6 +37,11 @@ export function AdminLayout() {
       key: "/patients",
       icon: <UserOutlined />,
       label: "Bệnh nhân",
+    },
+    {
+      key: "/reviews",
+      icon: <VideoCameraOutlined />,
+      label: "Đánh giá video",
     },
     ...(user?.role === "admin"
       ? [
@@ -95,6 +102,7 @@ export function AdminLayout() {
           }}
         >
           <Flex align="center" gap={12}>
+            <NotificationBell />
             <Typography.Text strong>{user?.full_name}</Typography.Text>
             <Tag color={user?.role === "doctor" ? "purple" : "blue"}>
               {user?.role === "doctor" ? "Bác sĩ" : "Admin"}
